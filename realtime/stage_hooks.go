@@ -91,51 +91,51 @@ type ErrorEvent struct {
 }
 
 // events resolves the anchor the SDK carries as user_data.
-func events(userData unsafe.Pointer) *eventState {
-	return cgo.Handle(uintptr(userData)).Value().(*eventState)
+func events(userData cgo.Handle) *eventState {
+	return userData.Value().(*eventState)
 }
 
 // The dispatch functions below are the Go end of each generated trampoline. They
 // exist one per spec callback, so adding a callback to the spec fails the build
 // here until it is handled.
 
-func dispatchConnectionStateChanged(userData unsafe.Pointer, connectionState ConnectionState, err *Error) {
+func dispatchConnectionStateChanged(userData cgo.Handle, connectionState ConnectionState, err *Error) {
 	if hook := events(userData).hooks.OnConnectionStateChanged; hook != nil {
 		hook(ConnectionStateChangedEvent{State: connectionState, Err: err})
 	}
 }
 
-func dispatchParticipantJoined(userData unsafe.Pointer, participant ParticipantInfo) {
+func dispatchParticipantJoined(userData cgo.Handle, participant ParticipantInfo) {
 	if hook := events(userData).hooks.OnParticipantJoined; hook != nil {
 		hook(ParticipantJoinedEvent{Participant: participant})
 	}
 }
 
-func dispatchParticipantLeft(userData unsafe.Pointer, participant ParticipantInfo) {
+func dispatchParticipantLeft(userData cgo.Handle, participant ParticipantInfo) {
 	if hook := events(userData).hooks.OnParticipantLeft; hook != nil {
 		hook(ParticipantLeftEvent{Participant: participant})
 	}
 }
 
-func dispatchParticipantMetadataUpdated(userData unsafe.Pointer, participant ParticipantInfo) {
+func dispatchParticipantMetadataUpdated(userData cgo.Handle, participant ParticipantInfo) {
 	if hook := events(userData).hooks.OnParticipantMetadataUpdated; hook != nil {
 		hook(ParticipantMetadataUpdatedEvent{Participant: participant})
 	}
 }
 
-func dispatchParticipantPublishStateChanged(userData unsafe.Pointer, participant ParticipantInfo, publishState PublishState) {
+func dispatchParticipantPublishStateChanged(userData cgo.Handle, participant ParticipantInfo, publishState PublishState) {
 	if hook := events(userData).hooks.OnParticipantPublishStateChanged; hook != nil {
 		hook(ParticipantPublishStateChangedEvent{Participant: participant, State: publishState})
 	}
 }
 
-func dispatchParticipantSubscribeStateChanged(userData unsafe.Pointer, participant ParticipantInfo, subscribeState SubscribeState) {
+func dispatchParticipantSubscribeStateChanged(userData cgo.Handle, participant ParticipantInfo, subscribeState SubscribeState) {
 	if hook := events(userData).hooks.OnParticipantSubscribeStateChanged; hook != nil {
 		hook(ParticipantSubscribeStateChangedEvent{Participant: participant, State: subscribeState})
 	}
 }
 
-func dispatchStreamsAdded(userData unsafe.Pointer, participant ParticipantInfo, streams []unsafe.Pointer) {
+func dispatchStreamsAdded(userData cgo.Handle, participant ParticipantInfo, streams []unsafe.Pointer) {
 	state := events(userData)
 	added := state.stage.stageStreamsFromC(streams)
 	if hook := state.hooks.OnStreamsAdded; hook != nil {
@@ -143,7 +143,7 @@ func dispatchStreamsAdded(userData unsafe.Pointer, participant ParticipantInfo, 
 	}
 }
 
-func dispatchStreamsRemoved(userData unsafe.Pointer, participant ParticipantInfo, streams []unsafe.Pointer) {
+func dispatchStreamsRemoved(userData cgo.Handle, participant ParticipantInfo, streams []unsafe.Pointer) {
 	state := events(userData)
 	removed := state.stage.stageStreamsFromC(streams)
 	// Retire after reporting, so the streams stay intact for the handler.
@@ -153,7 +153,7 @@ func dispatchStreamsRemoved(userData unsafe.Pointer, participant ParticipantInfo
 	state.stage.afterStreamsRemoved(removed)
 }
 
-func dispatchStreamsMutedChanged(userData unsafe.Pointer, participant ParticipantInfo, streams []unsafe.Pointer) {
+func dispatchStreamsMutedChanged(userData cgo.Handle, participant ParticipantInfo, streams []unsafe.Pointer) {
 	state := events(userData)
 	changed := state.stage.stageStreamsFromC(streams)
 	if hook := state.hooks.OnStreamsMutedChanged; hook != nil {
@@ -161,7 +161,7 @@ func dispatchStreamsMutedChanged(userData unsafe.Pointer, participant Participan
 	}
 }
 
-func dispatchError(userData unsafe.Pointer, err *Error) {
+func dispatchError(userData cgo.Handle, err *Error) {
 	if hook := events(userData).hooks.OnError; hook != nil {
 		hook(ErrorEvent{Err: err})
 	}
@@ -170,24 +170,24 @@ func dispatchError(userData unsafe.Pointer, err *Error) {
 // The strategy dispatchers resolve a different anchor: a strategy is registered
 // on its own, and the SDK may consult it before any Stage exists.
 
-func strategyFor(userData unsafe.Pointer) StageStrategy {
-	return cgo.Handle(uintptr(userData)).Value().(StageStrategy)
+func strategyFor(userData cgo.Handle) StageStrategy {
+	return userData.Value().(StageStrategy)
 }
 
-func dispatchSubscriptionTypes(userData unsafe.Pointer, participant ParticipantInfo) StreamType {
+func dispatchSubscriptionTypes(userData cgo.Handle, participant ParticipantInfo) StreamType {
 	return strategyFor(userData).SubscriptionTypes(participant)
 }
 
-func dispatchShouldPublish(userData unsafe.Pointer, participant ParticipantInfo) bool {
+func dispatchShouldPublish(userData cgo.Handle, participant ParticipantInfo) bool {
 	return strategyFor(userData).ShouldPublish(participant)
 }
 
-func dispatchStreamsToPublish(userData unsafe.Pointer, participant ParticipantInfo, streams unsafe.Pointer) {
+func dispatchStreamsToPublish(userData cgo.Handle, participant ParticipantInfo, streams unsafe.Pointer) {
 	applyPublishStreams(streams, strategyFor(userData).StreamsToPublish(participant))
 }
 
-func dispatchAudio(userData unsafe.Pointer, data []byte, numFrames, bytesPerSample, numChannels int, samplesPerSec uint32, timestampMs int64) {
-	cgo.Handle(uintptr(userData)).Value().(*pcmDelivery).deliver(PCMBuffer{
+func dispatchAudio(userData cgo.Handle, data []byte, numFrames, bytesPerSample, numChannels int, samplesPerSec uint32, timestampMs int64) {
+	userData.Value().(*pcmDelivery).deliver(PCMBuffer{
 		Data:           data,
 		NumFrames:      numFrames,
 		BytesPerSample: bytesPerSample,

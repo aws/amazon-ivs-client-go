@@ -124,8 +124,7 @@ func (s *LocalSubtitleSource) Close() error {
 	return nil
 }
 
-func dispatchCueSent(userData unsafe.Pointer, err *Error) {
-	handle := cgo.Handle(uintptr(userData))
+func dispatchCueSent(handle cgo.Handle, err *Error) {
 	defer handle.Delete()
 	onSent, ok := handle.Value().(func(*Error))
 	if !ok {

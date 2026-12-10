@@ -7,11 +7,6 @@ package realtime
 #include <stdlib.h>
 #include <stdint.h>
 
-// cHandleToPtr widens a cgo.Handle into the void* user_data this ABI carries.
-// The cast is done in C so that go vet's unsafeptr check stays enabled for
-// the Go side of the package.
-static inline void* cHandleToPtr(uintptr_t handle) { return (void*)handle; }
-
 // Aliases carrying const in the type name. A Go signature cannot spell const,
 // so the trampolines below name these instead, which is what makes the
 // prototypes cgo generates for them match the SDK's callback types.
@@ -21,40 +16,97 @@ typedef const aws_ivs_realtime_participant_info const_aws_ivs_realtime_participa
 typedef const aws_ivs_realtime_stage_stream_ptr const_aws_ivs_realtime_stage_stream_ptr;
 typedef const uint8_t const_uint8_t;
 
-// The Go trampolines, declared so this file can take their addresses.
-extern void goCueSentCb(const_aws_ivs_realtime_error*, void*);
-extern void goAudioCb(const_uint8_t*, size_t, size_t, size_t, size_t, uint32_t, int64_t, void*);
-extern void goConnectionStateChangedCb(aws_ivs_realtime_connection_state, const_aws_ivs_realtime_error*, void*);
-extern void goParticipantJoinedCb(const_aws_ivs_realtime_participant_info*, void*);
-extern void goParticipantLeftCb(const_aws_ivs_realtime_participant_info*, void*);
-extern void goParticipantMetadataUpdatedCb(const_aws_ivs_realtime_participant_info*, void*);
-extern void goParticipantPublishStateChangedCb(const_aws_ivs_realtime_participant_info*, aws_ivs_realtime_publish_state, void*);
-extern void goParticipantSubscribeStateChangedCb(const_aws_ivs_realtime_participant_info*, aws_ivs_realtime_subscribe_state, void*);
-extern void goStreamsAddedCb(const_aws_ivs_realtime_participant_info*, const_aws_ivs_realtime_stage_stream_ptr*, size_t, void*);
-extern void goStreamsRemovedCb(const_aws_ivs_realtime_participant_info*, const_aws_ivs_realtime_stage_stream_ptr*, size_t, void*);
-extern void goStreamsMutedChangedCb(const_aws_ivs_realtime_participant_info*, const_aws_ivs_realtime_stage_stream_ptr*, size_t, void*);
-extern void goErrorCb(const_aws_ivs_realtime_error*, void*);
-extern aws_ivs_realtime_stream_type goSubscriptionTypesCb(const_aws_ivs_realtime_participant_info*, void*);
-extern bool goShouldPublishCb(const_aws_ivs_realtime_participant_info*, void*);
-extern void goStreamsToPublishCb(const_aws_ivs_realtime_participant_info*, aws_ivs_realtime_publish_streams*, void*);
+// The Go trampolines, declared so the shims below can call them.
+extern void goCueSentCb(const_aws_ivs_realtime_error*, uintptr_t);
+extern void goAudioCb(const_uint8_t*, size_t, size_t, size_t, size_t, uint32_t, int64_t, uintptr_t);
+extern void goConnectionStateChangedCb(aws_ivs_realtime_connection_state, const_aws_ivs_realtime_error*, uintptr_t);
+extern void goParticipantJoinedCb(const_aws_ivs_realtime_participant_info*, uintptr_t);
+extern void goParticipantLeftCb(const_aws_ivs_realtime_participant_info*, uintptr_t);
+extern void goParticipantMetadataUpdatedCb(const_aws_ivs_realtime_participant_info*, uintptr_t);
+extern void goParticipantPublishStateChangedCb(const_aws_ivs_realtime_participant_info*, aws_ivs_realtime_publish_state, uintptr_t);
+extern void goParticipantSubscribeStateChangedCb(const_aws_ivs_realtime_participant_info*, aws_ivs_realtime_subscribe_state, uintptr_t);
+extern void goStreamsAddedCb(const_aws_ivs_realtime_participant_info*, const_aws_ivs_realtime_stage_stream_ptr*, size_t, uintptr_t);
+extern void goStreamsRemovedCb(const_aws_ivs_realtime_participant_info*, const_aws_ivs_realtime_stage_stream_ptr*, size_t, uintptr_t);
+extern void goStreamsMutedChangedCb(const_aws_ivs_realtime_participant_info*, const_aws_ivs_realtime_stage_stream_ptr*, size_t, uintptr_t);
+extern void goErrorCb(const_aws_ivs_realtime_error*, uintptr_t);
+extern aws_ivs_realtime_stream_type goSubscriptionTypesCb(const_aws_ivs_realtime_participant_info*, uintptr_t);
+extern bool goShouldPublishCb(const_aws_ivs_realtime_participant_info*, uintptr_t);
+extern void goStreamsToPublishCb(const_aws_ivs_realtime_participant_info*, aws_ivs_realtime_publish_streams*, uintptr_t);
 
-// The address of each trampoline, as the SDK's callback type. Taking it
-// requires C: a Go func value is not a C function pointer.
-static inline aws_ivs_realtime_cue_sent_cb cGetCueSentCb(void) { return goCueSentCb; }
-static inline aws_ivs_realtime_audio_cb cGetAudioCb(void) { return goAudioCb; }
-static inline aws_ivs_realtime_connection_state_changed_cb cGetConnectionStateChangedCb(void) { return goConnectionStateChangedCb; }
-static inline aws_ivs_realtime_participant_joined_cb cGetParticipantJoinedCb(void) { return goParticipantJoinedCb; }
-static inline aws_ivs_realtime_participant_left_cb cGetParticipantLeftCb(void) { return goParticipantLeftCb; }
-static inline aws_ivs_realtime_participant_metadata_updated_cb cGetParticipantMetadataUpdatedCb(void) { return goParticipantMetadataUpdatedCb; }
-static inline aws_ivs_realtime_participant_publish_state_changed_cb cGetParticipantPublishStateChangedCb(void) { return goParticipantPublishStateChangedCb; }
-static inline aws_ivs_realtime_participant_subscribe_state_changed_cb cGetParticipantSubscribeStateChangedCb(void) { return goParticipantSubscribeStateChangedCb; }
-static inline aws_ivs_realtime_streams_added_cb cGetStreamsAddedCb(void) { return goStreamsAddedCb; }
-static inline aws_ivs_realtime_streams_removed_cb cGetStreamsRemovedCb(void) { return goStreamsRemovedCb; }
-static inline aws_ivs_realtime_streams_muted_changed_cb cGetStreamsMutedChangedCb(void) { return goStreamsMutedChangedCb; }
-static inline aws_ivs_realtime_error_cb cGetErrorCb(void) { return goErrorCb; }
-static inline aws_ivs_realtime_subscription_types_cb cGetSubscriptionTypesCb(void) { return goSubscriptionTypesCb; }
-static inline aws_ivs_realtime_should_publish_cb cGetShouldPublishCb(void) { return goShouldPublishCb; }
-static inline aws_ivs_realtime_streams_to_publish_cb cGetStreamsToPublishCb(void) { return goStreamsToPublishCb; }
+// Each shim adapts a trampoline to the SDK's callback type, converting user_data
+// from void* to uintptr_t. A Go func value is not a C function pointer.
+static void cShimCueSentCb(const_aws_ivs_realtime_error* a0, void* a1) { goCueSentCb(a0, (uintptr_t)a1); }
+static void cShimAudioCb(const_uint8_t* a0, size_t a1, size_t a2, size_t a3, size_t a4, uint32_t a5, int64_t a6, void* a7) { goAudioCb(a0, a1, a2, a3, a4, a5, a6, (uintptr_t)a7); }
+static void cShimConnectionStateChangedCb(aws_ivs_realtime_connection_state a0, const_aws_ivs_realtime_error* a1, void* a2) { goConnectionStateChangedCb(a0, a1, (uintptr_t)a2); }
+static void cShimParticipantJoinedCb(const_aws_ivs_realtime_participant_info* a0, void* a1) { goParticipantJoinedCb(a0, (uintptr_t)a1); }
+static void cShimParticipantLeftCb(const_aws_ivs_realtime_participant_info* a0, void* a1) { goParticipantLeftCb(a0, (uintptr_t)a1); }
+static void cShimParticipantMetadataUpdatedCb(const_aws_ivs_realtime_participant_info* a0, void* a1) { goParticipantMetadataUpdatedCb(a0, (uintptr_t)a1); }
+static void cShimParticipantPublishStateChangedCb(const_aws_ivs_realtime_participant_info* a0, aws_ivs_realtime_publish_state a1, void* a2) { goParticipantPublishStateChangedCb(a0, a1, (uintptr_t)a2); }
+static void cShimParticipantSubscribeStateChangedCb(const_aws_ivs_realtime_participant_info* a0, aws_ivs_realtime_subscribe_state a1, void* a2) { goParticipantSubscribeStateChangedCb(a0, a1, (uintptr_t)a2); }
+static void cShimStreamsAddedCb(const_aws_ivs_realtime_participant_info* a0, const_aws_ivs_realtime_stage_stream_ptr* a1, size_t a2, void* a3) { goStreamsAddedCb(a0, a1, a2, (uintptr_t)a3); }
+static void cShimStreamsRemovedCb(const_aws_ivs_realtime_participant_info* a0, const_aws_ivs_realtime_stage_stream_ptr* a1, size_t a2, void* a3) { goStreamsRemovedCb(a0, a1, a2, (uintptr_t)a3); }
+static void cShimStreamsMutedChangedCb(const_aws_ivs_realtime_participant_info* a0, const_aws_ivs_realtime_stage_stream_ptr* a1, size_t a2, void* a3) { goStreamsMutedChangedCb(a0, a1, a2, (uintptr_t)a3); }
+static void cShimErrorCb(const_aws_ivs_realtime_error* a0, void* a1) { goErrorCb(a0, (uintptr_t)a1); }
+static aws_ivs_realtime_stream_type cShimSubscriptionTypesCb(const_aws_ivs_realtime_participant_info* a0, void* a1) { return goSubscriptionTypesCb(a0, (uintptr_t)a1); }
+static bool cShimShouldPublishCb(const_aws_ivs_realtime_participant_info* a0, void* a1) { return goShouldPublishCb(a0, (uintptr_t)a1); }
+static void cShimStreamsToPublishCb(const_aws_ivs_realtime_participant_info* a0, aws_ivs_realtime_publish_streams* a1, void* a2) { goStreamsToPublishCb(a0, a1, (uintptr_t)a2); }
+
+// The address of each shim, as the SDK's callback type.
+static inline aws_ivs_realtime_cue_sent_cb cGetCueSentCb(void) { return cShimCueSentCb; }
+static inline aws_ivs_realtime_audio_cb cGetAudioCb(void) { return cShimAudioCb; }
+static inline aws_ivs_realtime_connection_state_changed_cb cGetConnectionStateChangedCb(void) { return cShimConnectionStateChangedCb; }
+static inline aws_ivs_realtime_participant_joined_cb cGetParticipantJoinedCb(void) { return cShimParticipantJoinedCb; }
+static inline aws_ivs_realtime_participant_left_cb cGetParticipantLeftCb(void) { return cShimParticipantLeftCb; }
+static inline aws_ivs_realtime_participant_metadata_updated_cb cGetParticipantMetadataUpdatedCb(void) { return cShimParticipantMetadataUpdatedCb; }
+static inline aws_ivs_realtime_participant_publish_state_changed_cb cGetParticipantPublishStateChangedCb(void) { return cShimParticipantPublishStateChangedCb; }
+static inline aws_ivs_realtime_participant_subscribe_state_changed_cb cGetParticipantSubscribeStateChangedCb(void) { return cShimParticipantSubscribeStateChangedCb; }
+static inline aws_ivs_realtime_streams_added_cb cGetStreamsAddedCb(void) { return cShimStreamsAddedCb; }
+static inline aws_ivs_realtime_streams_removed_cb cGetStreamsRemovedCb(void) { return cShimStreamsRemovedCb; }
+static inline aws_ivs_realtime_streams_muted_changed_cb cGetStreamsMutedChangedCb(void) { return cShimStreamsMutedChangedCb; }
+static inline aws_ivs_realtime_error_cb cGetErrorCb(void) { return cShimErrorCb; }
+static inline aws_ivs_realtime_subscription_types_cb cGetSubscriptionTypesCb(void) { return cShimSubscriptionTypesCb; }
+static inline aws_ivs_realtime_should_publish_cb cGetShouldPublishCb(void) { return cShimShouldPublishCb; }
+static inline aws_ivs_realtime_streams_to_publish_cb cGetStreamsToPublishCb(void) { return cShimStreamsToPublishCb; }
+
+// Wrappers for the functions that take user_data, which pass it as uintptr_t.
+static inline bool cw_aws_ivs_realtime_local_subtitle_stream_send_cue(aws_ivs_realtime_local_subtitle_stream* local_subtitle_stream, const aws_ivs_realtime_subtitle_cue* cue, aws_ivs_realtime_cue_sent_cb callback, uintptr_t user_data, aws_ivs_realtime_error** out_error) {
+    return aws_ivs_realtime_local_subtitle_stream_send_cue(local_subtitle_stream, cue, callback, (void*)user_data, out_error);
+}
+static inline bool cw_aws_ivs_realtime_stage_create(const char* token, aws_ivs_realtime_stage_strategy* stage_strategy, uintptr_t stage_event_callbacks, aws_ivs_realtime_stage** out_stage, aws_ivs_realtime_error** out_error) {
+    aws_ivs_realtime_stage_event_callbacks stage_event_callbacks_table = {0};
+    stage_event_callbacks_table.size = sizeof(aws_ivs_realtime_stage_event_callbacks);
+    if (stage_event_callbacks != 0) {
+        stage_event_callbacks_table.user_data = (void*)stage_event_callbacks;
+        stage_event_callbacks_table.on_connection_state_changed = cGetConnectionStateChangedCb();
+        stage_event_callbacks_table.on_participant_joined = cGetParticipantJoinedCb();
+        stage_event_callbacks_table.on_participant_left = cGetParticipantLeftCb();
+        stage_event_callbacks_table.on_participant_metadata_updated = cGetParticipantMetadataUpdatedCb();
+        stage_event_callbacks_table.on_participant_publish_state_changed = cGetParticipantPublishStateChangedCb();
+        stage_event_callbacks_table.on_participant_subscribe_state_changed = cGetParticipantSubscribeStateChangedCb();
+        stage_event_callbacks_table.on_streams_added = cGetStreamsAddedCb();
+        stage_event_callbacks_table.on_streams_removed = cGetStreamsRemovedCb();
+        stage_event_callbacks_table.on_streams_muted_changed = cGetStreamsMutedChangedCb();
+        stage_event_callbacks_table.on_error = cGetErrorCb();
+    }
+    return aws_ivs_realtime_stage_create(token, stage_strategy, &stage_event_callbacks_table, out_stage, out_error);
+}
+static inline bool cw_aws_ivs_realtime_stage_set_audio_callback(aws_ivs_realtime_stage* stage, aws_ivs_realtime_audio_cb callback, uintptr_t user_data, aws_ivs_realtime_error** out_error) {
+    return aws_ivs_realtime_stage_set_audio_callback(stage, callback, (void*)user_data, out_error);
+}
+static inline bool cw_aws_ivs_realtime_stage_strategy_create(uintptr_t callbacks, aws_ivs_realtime_stage_strategy** out_stage_strategy, aws_ivs_realtime_error** out_error) {
+    aws_ivs_realtime_stage_strategy_callbacks callbacks_table = {0};
+    callbacks_table.size = sizeof(aws_ivs_realtime_stage_strategy_callbacks);
+    if (callbacks != 0) {
+        callbacks_table.user_data = (void*)callbacks;
+        callbacks_table.subscription_types = cGetSubscriptionTypesCb();
+        callbacks_table.should_publish = cGetShouldPublishCb();
+        callbacks_table.streams_to_publish = cGetStreamsToPublishCb();
+    }
+    return aws_ivs_realtime_stage_strategy_create(&callbacks_table, out_stage_strategy, out_error);
+}
+static inline bool cw_aws_ivs_realtime_stage_stream_set_audio_callback(aws_ivs_realtime_stage_stream* stage_stream, aws_ivs_realtime_audio_cb callback, uintptr_t user_data, aws_ivs_realtime_error** out_error) {
+    return aws_ivs_realtime_stage_stream_set_audio_callback(stage_stream, callback, (void*)user_data, out_error);
+}
 */
 import "C"
 
@@ -159,7 +211,7 @@ func rawLocalSubtitleStreamSendCue(ptr unsafe.Pointer, cue unsafe.Pointer, handl
 		callback = nil
 	}
 	var cErr *C.aws_ivs_realtime_error
-	if !bool(C.aws_ivs_realtime_local_subtitle_stream_send_cue((*C.aws_ivs_realtime_local_subtitle_stream)(ptr), (*C.aws_ivs_realtime_subtitle_cue)(cue), callback, C.cHandleToPtr(C.uintptr_t(handle)), &cErr)) {
+	if !bool(C.cw_aws_ivs_realtime_local_subtitle_stream_send_cue((*C.aws_ivs_realtime_local_subtitle_stream)(ptr), (*C.aws_ivs_realtime_subtitle_cue)(cue), callback, C.uintptr_t(handle), &cErr)) {
 		return takeError(cErr)
 	}
 	return nil
@@ -172,24 +224,9 @@ func rawLocalSubtitleStreamDestroy(ptr unsafe.Pointer) {
 func rawStageCreate(token string, stageStrategy unsafe.Pointer, callbacks cgo.Handle) (unsafe.Pointer, error) {
 	cToken := C.CString(token)
 	defer C.free(unsafe.Pointer(cToken))
-	var cCallbacks C.aws_ivs_realtime_stage_event_callbacks
-	cCallbacks.size = C.size_t(C.sizeof_aws_ivs_realtime_stage_event_callbacks)
-	if callbacks != 0 {
-		cCallbacks.user_data = C.cHandleToPtr(C.uintptr_t(callbacks))
-		cCallbacks.on_connection_state_changed = C.cGetConnectionStateChangedCb()
-		cCallbacks.on_participant_joined = C.cGetParticipantJoinedCb()
-		cCallbacks.on_participant_left = C.cGetParticipantLeftCb()
-		cCallbacks.on_participant_metadata_updated = C.cGetParticipantMetadataUpdatedCb()
-		cCallbacks.on_participant_publish_state_changed = C.cGetParticipantPublishStateChangedCb()
-		cCallbacks.on_participant_subscribe_state_changed = C.cGetParticipantSubscribeStateChangedCb()
-		cCallbacks.on_streams_added = C.cGetStreamsAddedCb()
-		cCallbacks.on_streams_removed = C.cGetStreamsRemovedCb()
-		cCallbacks.on_streams_muted_changed = C.cGetStreamsMutedChangedCb()
-		cCallbacks.on_error = C.cGetErrorCb()
-	}
 	var out *C.aws_ivs_realtime_stage
 	var cErr *C.aws_ivs_realtime_error
-	if !bool(C.aws_ivs_realtime_stage_create(cToken, (*C.aws_ivs_realtime_stage_strategy)(stageStrategy), &cCallbacks, &out, &cErr)) {
+	if !bool(C.cw_aws_ivs_realtime_stage_create(cToken, (*C.aws_ivs_realtime_stage_strategy)(stageStrategy), C.uintptr_t(callbacks), &out, &cErr)) {
 		return nil, takeError(cErr)
 	}
 	return unsafe.Pointer(out), nil
@@ -201,7 +238,7 @@ func rawStageSetAudioCallback(ptr unsafe.Pointer, handle cgo.Handle, install boo
 		callback = nil
 	}
 	var cErr *C.aws_ivs_realtime_error
-	if !bool(C.aws_ivs_realtime_stage_set_audio_callback((*C.aws_ivs_realtime_stage)(ptr), callback, C.cHandleToPtr(C.uintptr_t(handle)), &cErr)) {
+	if !bool(C.cw_aws_ivs_realtime_stage_set_audio_callback((*C.aws_ivs_realtime_stage)(ptr), callback, C.uintptr_t(handle), &cErr)) {
 		return takeError(cErr)
 	}
 	return nil
@@ -252,17 +289,9 @@ func rawPublishStreamsAddSubtitleStream(ptr unsafe.Pointer, subtitleStream unsaf
 }
 
 func rawStageStrategyCreate(callbacks cgo.Handle) (unsafe.Pointer, error) {
-	var cCallbacks C.aws_ivs_realtime_stage_strategy_callbacks
-	cCallbacks.size = C.size_t(C.sizeof_aws_ivs_realtime_stage_strategy_callbacks)
-	if callbacks != 0 {
-		cCallbacks.user_data = C.cHandleToPtr(C.uintptr_t(callbacks))
-		cCallbacks.subscription_types = C.cGetSubscriptionTypesCb()
-		cCallbacks.should_publish = C.cGetShouldPublishCb()
-		cCallbacks.streams_to_publish = C.cGetStreamsToPublishCb()
-	}
 	var out *C.aws_ivs_realtime_stage_strategy
 	var cErr *C.aws_ivs_realtime_error
-	if !bool(C.aws_ivs_realtime_stage_strategy_create(&cCallbacks, &out, &cErr)) {
+	if !bool(C.cw_aws_ivs_realtime_stage_strategy_create(C.uintptr_t(callbacks), &out, &cErr)) {
 		return nil, takeError(cErr)
 	}
 	return unsafe.Pointer(out), nil
@@ -314,7 +343,7 @@ func rawStageStreamSetAudioCallback(ptr unsafe.Pointer, handle cgo.Handle, insta
 		callback = nil
 	}
 	var cErr *C.aws_ivs_realtime_error
-	if !bool(C.aws_ivs_realtime_stage_stream_set_audio_callback((*C.aws_ivs_realtime_stage_stream)(ptr), callback, C.cHandleToPtr(C.uintptr_t(handle)), &cErr)) {
+	if !bool(C.cw_aws_ivs_realtime_stage_stream_set_audio_callback((*C.aws_ivs_realtime_stage_stream)(ptr), callback, C.uintptr_t(handle), &cErr)) {
 		return takeError(cErr)
 	}
 	return nil
@@ -327,9 +356,9 @@ func rawStageStreamDestroy(ptr unsafe.Pointer) {
 //export goCueSentCb
 func goCueSentCb(
 	error *C.const_aws_ivs_realtime_error,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchCueSent(userData, unmarshalError(error))
+	dispatchCueSent(cgo.Handle(userData), unmarshalError(error))
 }
 
 //export goAudioCb
@@ -341,60 +370,60 @@ func goAudioCb(
 	numChannels C.size_t,
 	samplesPerSec C.uint32_t,
 	timestampMs C.int64_t,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchAudio(userData, unsafe.Slice((*byte)(unsafe.Pointer(data)), int(dataSize)), int(numFrames), int(bytesPerSample), int(numChannels), uint32(samplesPerSec), int64(timestampMs))
+	dispatchAudio(cgo.Handle(userData), unsafe.Slice((*byte)(unsafe.Pointer(data)), int(dataSize)), int(numFrames), int(bytesPerSample), int(numChannels), uint32(samplesPerSec), int64(timestampMs))
 }
 
 //export goConnectionStateChangedCb
 func goConnectionStateChangedCb(
 	state C.aws_ivs_realtime_connection_state,
 	error *C.const_aws_ivs_realtime_error,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchConnectionStateChanged(userData, ConnectionState(state), unmarshalError(error))
+	dispatchConnectionStateChanged(cgo.Handle(userData), ConnectionState(state), unmarshalError(error))
 }
 
 //export goParticipantJoinedCb
 func goParticipantJoinedCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchParticipantJoined(userData, unmarshalParticipantInfo(participant))
+	dispatchParticipantJoined(cgo.Handle(userData), unmarshalParticipantInfo(participant))
 }
 
 //export goParticipantLeftCb
 func goParticipantLeftCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchParticipantLeft(userData, unmarshalParticipantInfo(participant))
+	dispatchParticipantLeft(cgo.Handle(userData), unmarshalParticipantInfo(participant))
 }
 
 //export goParticipantMetadataUpdatedCb
 func goParticipantMetadataUpdatedCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchParticipantMetadataUpdated(userData, unmarshalParticipantInfo(participant))
+	dispatchParticipantMetadataUpdated(cgo.Handle(userData), unmarshalParticipantInfo(participant))
 }
 
 //export goParticipantPublishStateChangedCb
 func goParticipantPublishStateChangedCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
 	publishState C.aws_ivs_realtime_publish_state,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchParticipantPublishStateChanged(userData, unmarshalParticipantInfo(participant), PublishState(publishState))
+	dispatchParticipantPublishStateChanged(cgo.Handle(userData), unmarshalParticipantInfo(participant), PublishState(publishState))
 }
 
 //export goParticipantSubscribeStateChangedCb
 func goParticipantSubscribeStateChangedCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
 	subscribeState C.aws_ivs_realtime_subscribe_state,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchParticipantSubscribeStateChanged(userData, unmarshalParticipantInfo(participant), SubscribeState(subscribeState))
+	dispatchParticipantSubscribeStateChanged(cgo.Handle(userData), unmarshalParticipantInfo(participant), SubscribeState(subscribeState))
 }
 
 //export goStreamsAddedCb
@@ -402,9 +431,9 @@ func goStreamsAddedCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
 	streams *C.const_aws_ivs_realtime_stage_stream_ptr,
 	streamsCount C.size_t,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchStreamsAdded(userData, unmarshalParticipantInfo(participant), stageStreamHandles(streams, streamsCount))
+	dispatchStreamsAdded(cgo.Handle(userData), unmarshalParticipantInfo(participant), stageStreamHandles(streams, streamsCount))
 }
 
 //export goStreamsRemovedCb
@@ -412,9 +441,9 @@ func goStreamsRemovedCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
 	streams *C.const_aws_ivs_realtime_stage_stream_ptr,
 	streamsCount C.size_t,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchStreamsRemoved(userData, unmarshalParticipantInfo(participant), stageStreamHandles(streams, streamsCount))
+	dispatchStreamsRemoved(cgo.Handle(userData), unmarshalParticipantInfo(participant), stageStreamHandles(streams, streamsCount))
 }
 
 //export goStreamsMutedChangedCb
@@ -422,42 +451,42 @@ func goStreamsMutedChangedCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
 	streams *C.const_aws_ivs_realtime_stage_stream_ptr,
 	streamsCount C.size_t,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchStreamsMutedChanged(userData, unmarshalParticipantInfo(participant), stageStreamHandles(streams, streamsCount))
+	dispatchStreamsMutedChanged(cgo.Handle(userData), unmarshalParticipantInfo(participant), stageStreamHandles(streams, streamsCount))
 }
 
 //export goErrorCb
 func goErrorCb(
 	error *C.const_aws_ivs_realtime_error,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchError(userData, unmarshalError(error))
+	dispatchError(cgo.Handle(userData), unmarshalError(error))
 }
 
 //export goSubscriptionTypesCb
 func goSubscriptionTypesCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) C.aws_ivs_realtime_stream_type {
-	return C.aws_ivs_realtime_stream_type(dispatchSubscriptionTypes(userData, unmarshalParticipantInfo(participant)))
+	return C.aws_ivs_realtime_stream_type(dispatchSubscriptionTypes(cgo.Handle(userData), unmarshalParticipantInfo(participant)))
 }
 
 //export goShouldPublishCb
 func goShouldPublishCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) C.bool {
-	return C.bool(dispatchShouldPublish(userData, unmarshalParticipantInfo(participant)))
+	return C.bool(dispatchShouldPublish(cgo.Handle(userData), unmarshalParticipantInfo(participant)))
 }
 
 //export goStreamsToPublishCb
 func goStreamsToPublishCb(
 	participant *C.const_aws_ivs_realtime_participant_info,
 	streams *C.aws_ivs_realtime_publish_streams,
-	userData unsafe.Pointer,
+	userData C.uintptr_t,
 ) {
-	dispatchStreamsToPublish(userData, unmarshalParticipantInfo(participant), unsafe.Pointer(streams))
+	dispatchStreamsToPublish(cgo.Handle(userData), unmarshalParticipantInfo(participant), unsafe.Pointer(streams))
 }
 
 // stageStreamHandles copies a borrowed handle array into a Go slice. The
